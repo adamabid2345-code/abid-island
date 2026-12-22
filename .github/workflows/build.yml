@@ -1,0 +1,29 @@
+name: Build IPA
+on: [push, workflow_dispatch]
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          APP=Payload/AbidIsland.app
+          mkdir -p $APP
+          xcrun -sdk iphoneos swiftc -parse-as-library -O -target arm64-apple-ios16.0 App.swift -o $APP/AbidIsland
+          P=$APP/Info.plist
+          plutil -create xml1 $P
+          plutil -insert CFBundleExecutable -string AbidIsland $P
+          plutil -insert CFBundleIdentifier -string com.abid.island $P
+          plutil -insert CFBundleName -string "Abid Island" $P
+          plutil -insert CFBundlePackageType -string APPL $P
+          plutil -insert CFBundleShortVersionString -string 1.0 $P
+          plutil -insert CFBundleVersion -string 1 $P
+          plutil -insert MinimumOSVersion -string 16.0 $P
+          plutil -insert CFBundleSupportedPlatforms -json '["iPhoneOS"]' $P
+          plutil -insert UIDeviceFamily -json '[1]' $P
+          plutil -insert UILaunchScreen -json '{}' $P
+          zip -r AbidIsland.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AbidIsland
+          path: AbidIsland.ipa
